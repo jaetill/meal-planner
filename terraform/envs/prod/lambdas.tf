@@ -12,7 +12,7 @@ resource "aws_lambda_function" "share" {
   function_name = "meal-planner-share"
   role          = aws_iam_role.noaws.arn
   handler       = "share.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 128
   timeout       = 3
@@ -34,7 +34,7 @@ resource "aws_lambda_function" "nutrition" {
   function_name = "meal-planner-nutrition"
   role          = aws_iam_role.noaws.arn
   handler       = "nutrition.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 128
   timeout       = 30
@@ -54,7 +54,7 @@ resource "aws_lambda_function" "kroger" {
   function_name = "meal-planner-kroger"
   role          = aws_iam_role.noaws.arn
   handler       = "kroger.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 128
   timeout       = 3
@@ -74,7 +74,7 @@ resource "aws_lambda_function" "groups" {
   function_name = "meal-planner-groups"
   role          = aws_iam_role.save.arn
   handler       = "groups.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 128
   timeout       = 3
@@ -94,7 +94,7 @@ resource "aws_lambda_function" "alexa" {
   function_name = "meal-planner-alexa"
   role          = aws_iam_role.save.arn
   handler       = "alexa.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 128
   timeout       = 10
@@ -116,7 +116,7 @@ resource "aws_lambda_function" "plan" {
   function_name = "meal-planner-plan"
   role          = aws_iam_role.save.arn
   handler       = "plan.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 128
   timeout       = 90
@@ -136,7 +136,7 @@ resource "aws_lambda_function" "save" {
   function_name = "MealPlannerSave"
   role          = aws_iam_role.save.arn
   handler       = "save.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 128
   timeout       = 30
@@ -156,7 +156,7 @@ resource "aws_lambda_function" "feedback" {
   function_name = "meal-planner-feedback"
   role          = aws_iam_role.feedback.arn
   handler       = "feedback.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 256
   timeout       = 10
