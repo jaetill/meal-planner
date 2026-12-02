@@ -71,7 +71,7 @@ The `feedback` Lambda is new in Phase 7 — initial deploy requires creating the
    python build/zip.py /tmp/feedback.zip lambda  # bundles lambda/ + node_modules (incl. @octokit/rest)
    aws lambda create-function \
      --function-name feedback \
-     --runtime nodejs22.x \
+     --runtime nodejs24.x \
      --role arn:aws:iam::<acct>:role/feedback-lambda-role \
      --handler feedback.handler \
      --zip-file fileb:///tmp/feedback.zip \

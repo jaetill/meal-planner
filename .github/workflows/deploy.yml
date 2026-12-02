@@ -25,7 +25,7 @@ jobs:
           fetch-depth: 0   # full history for set-commits=auto
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e  # v6.4.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci --legacy-peer-deps
       - name: Install lambda dependencies
@@ -41,19 +41,19 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: us-east-2
-      - name: Ensure Lambda runtimes are nodejs22.x
+      - name: Ensure Lambda runtimes are nodejs24.x
         run: |
           for fn in MealPlannerSave meal-planner-alexa meal-planner-groups meal-planner-nutrition meal-planner-kroger meal-planner-share meal-planner-plan meal-planner-feedback; do
             current=$(aws lambda get-function-configuration --function-name "$fn" --region us-east-2 --query 'Runtime' --output text)
-            if [ "$current" != "nodejs22.x" ]; then
-              echo "Updating $fn from $current to nodejs22.x"
+            if [ "$current" != "nodejs24.x" ]; then
+              echo "Updating $fn from $current to nodejs24.x"
               aws lambda update-function-configuration \
                 --function-name "$fn" \
-                --runtime nodejs22.x \
+                --runtime nodejs24.x \
                 --region us-east-2 >/dev/null
               aws lambda wait function-updated --function-name "$fn" --region us-east-2
             else
-              echo "$fn already on nodejs22.x"
+              echo "$fn already on nodejs24.x"
             fi
           done
       - name: Sync HTML to S3 (no-cache)
