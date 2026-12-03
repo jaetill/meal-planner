@@ -42,8 +42,8 @@ data "aws_iam_policy_document" "iac_drift_trust" {
 # PR workflows (public repo + OIDC) cannot read user data or secret values.
 data "aws_iam_policy_document" "iac_drift_plan" {
   statement {
-    sid     = "IAMRead"
-    effect  = "Allow"
+    sid    = "IAMRead"
+    effect = "Allow"
     actions = [
       "iam:GetPolicy",
       "iam:GetPolicyVersion",
@@ -53,6 +53,7 @@ data "aws_iam_policy_document" "iac_drift_plan" {
       "iam:ListPolicyVersions",
       "iam:ListRolePolicies",
       "iam:ListRoleTags",
+      "iam:ListInstanceProfilesForRole",
     ]
     resources = ["*"]
   }
@@ -64,6 +65,18 @@ data "aws_iam_policy_document" "iac_drift_plan" {
     resources = ["*"]
   }
 
+  # Control-plane reads on this app's functions (config, policy, code signing).
+  # Provider v6 reads GetFunctionCodeSigningConfig on every function.
+  statement {
+    sid     = "LambdaFunctionRead"
+    effect  = "Allow"
+    actions = ["lambda:Get*", "lambda:List*"]
+    resources = [
+      "arn:aws:lambda:us-east-2:214599503944:function:meal-planner-*",
+      "arn:aws:lambda:us-east-2:214599503944:function:MealPlannerSave",
+    ]
+  }
+
   statement {
     sid       = "APIGatewayRead"
     effect    = "Allow"
@@ -72,23 +85,22 @@ data "aws_iam_policy_document" "iac_drift_plan" {
   }
 
   statement {
-    sid     = "CloudFrontRead"
-    effect  = "Allow"
-    actions = [
-      "cloudfront:GetDistribution",
-      "cloudfront:GetDistributionConfig",
-      "cloudfront:GetOriginAccessControl",
-      "cloudfront:ListDistributions",
-      "cloudfront:ListOriginAccessControls",
-    ]
+    sid    = "CloudFrontRead"
+    effect = "Allow"
+    # Covers distributions, OAC, and CloudFront Functions (Describe/GetFunction).
+    actions   = ["cloudfront:Get*", "cloudfront:List*", "cloudfront:Describe*"]
     resources = ["*"]
   }
 
   statement {
-    sid     = "S3BucketMetaRead"
-    effect  = "Allow"
+    sid    = "S3BucketMetaRead"
+    effect = "Allow"
     actions = [
+      "s3:GetAccelerateConfiguration",
+      "s3:GetBucketAcl",
       "s3:GetBucketCORS",
+      "s3:GetBucketLogging",
+      "s3:GetBucketOwnershipControls",
       "s3:GetBucketLocation",
       "s3:GetBucketObjectLockConfiguration",
       "s3:GetBucketPolicy",
@@ -102,16 +114,25 @@ data "aws_iam_policy_document" "iac_drift_plan" {
       "s3:GetLifecycleConfiguration",
       "s3:GetReplicationConfiguration",
       "s3:ListAllMyBuckets",
-      "s3:ListBucket",
     ]
     resources = ["*"]
   }
 
+  # HeadBucket (aws_s3_bucket existence check) needs ListBucket. Scoped to the
+  # app bucket; lists key names only. GetObject stays explicitly denied below.
   statement {
-    sid     = "SecretsManagerDescribe"
-    effect  = "Allow"
+    sid       = "S3HeadAppBucket"
+    effect    = "Allow"
+    actions   = ["s3:ListBucket"]
+    resources = ["arn:aws:s3:::jaetill-meal-planner"]
+  }
+
+  statement {
+    sid    = "SecretsManagerDescribe"
+    effect = "Allow"
     actions = [
       "secretsmanager:DescribeSecret",
+      "secretsmanager:GetResourcePolicy",
       "secretsmanager:ListSecrets",
       "secretsmanager:ListSecretVersionIds",
     ]
@@ -119,8 +140,8 @@ data "aws_iam_policy_document" "iac_drift_plan" {
   }
 
   statement {
-    sid     = "CloudWatchLogsRead"
-    effect  = "Allow"
+    sid    = "CloudWatchLogsRead"
+    effect = "Allow"
     actions = [
       "logs:DescribeLogGroups",
       "logs:ListTagsForResource",
