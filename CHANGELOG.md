@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.2](https://github.com/jaetill/meal-planner/compare/v1.1.1...v1.1.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **ci:** drop unused IMPLEMENTER_PAT forwarding from implementer caller (refs [#363](https://github.com/jaetill/meal-planner/issues/363)) ([#151](https://github.com/jaetill/meal-planner/issues/151)) ([261de4d](https://github.com/jaetill/meal-planner/commit/261de4dd3db0b256bde93252fb7f3ed0a00e6196))
+* **iac:** complete iac-drift plan policy and drop ReadOnlyAccess ([#165](https://github.com/jaetill/meal-planner/issues/165)) ([054a8ee](https://github.com/jaetill/meal-planner/commit/054a8ee7aeeea824bd984fbfcb6b99be56da616a))
+
 ## [1.1.1](https://github.com/jaetill/meal-planner/compare/v1.1.0...v1.1.1) (2026-06-21)
 
 
