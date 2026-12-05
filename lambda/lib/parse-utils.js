@@ -85,27 +85,51 @@ const UNIT_NORMALIZE = {
   'inches': 'inch',
 };
 
+// All Unicode vulgar fractions used in cooking
+const FRAC = '½¼¾⅓⅔⅛⅜⅝⅞⅙⅚⅕⅖⅗⅘';
+
 // Sort longest first so "tablespoons" matches before "tablespoon"
 const UNITS_SORTED = [...UNITS].sort((a, b) => b.length - a.length);
 const UNITS_PATTERN = UNITS_SORTED.map(u => u.replace(/\s/g, '\\s')).join('|');
+
+// Quantity character class: digits, Unicode fractions, whitespace, slash, period, hyphen
+const QTY_CHARS = `\\d${FRAC}\\s\\/\\.\\-`;
+
 const ING_REGEX = new RegExp(
-  `^([\\d½¼¾⅓⅔\\s\\/\\.]+)?\\s*(${UNITS_PATTERN})\\.?\\s+(.+)$`, 'i'
+  // Optional qty · optional (annotation) · unit · optional name
+  `^([${QTY_CHARS}]+)?\\s*(?:\\([^)]*\\)\\s*)?\\s*(${UNITS_PATTERN})\\.?(?:\\s+(.+))?$`, 'i'
 );
 
+// Normalize "X to Y unit name" → "X unit name" (keeps minimum of a range)
+const RANGE_RE = new RegExp(`^([${QTY_CHARS}]+?)\\s+to\\s+[${QTY_CHARS}]+\\s+`, 'i');
+
+// Strip qualifier prefixes ("about 2 cups" → "2 cups")
+const QUALIFIER_RE = /^(?:about|approximately|around|roughly|at\s+least|at\s+most)\s+/i;
+
+// Fallback numeric quantity extraction
+const NUM_REGEX = new RegExp(`^([${QTY_CHARS}]+)\\s+(.+)$`);
+
 function parseIngredientLine(line) {
+  // Decode HTML entities first — JSON-LD on some sites contains &frac12;, &nbsp;, etc.
+  line = decodeHtml(String(line || '').trim());
+  // Strip qualifier prefixes
+  line = line.replace(QUALIFIER_RE, '');
+  // Normalize "X to Y unit" ranges: strip the upper bound, keep minimum
+  line = line.replace(RANGE_RE, '$1 ');
+
   const match = line.match(ING_REGEX);
   let quantity = '', unit = '', rest = line.trim();
 
   if (match) {
-    quantity = match[1]?.trim() || '';
-    const rawUnit = match[2]?.trim() || '';
+    quantity = (match[1] || '').trim().replace(/-+$/, '');
+    const rawUnit = (match[2] || '').trim();
     unit     = UNIT_NORMALIZE[rawUnit.toLowerCase()] || rawUnit;
-    rest     = match[3]?.trim() || '';
+    rest     = (match[3] || '').trim();
   } else {
     // No unit — try to grab leading number as quantity
-    const numMatch = line.match(/^([\d½¼¾⅓⅔/.\s]+)\s+(.+)$/);
+    const numMatch = line.match(NUM_REGEX);
     if (numMatch) {
-      quantity = numMatch[1].trim();
+      quantity = numMatch[1].trim().replace(/-+$/, '');
       rest     = numMatch[2].trim();
     }
   }
