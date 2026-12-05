@@ -1,7 +1,8 @@
-// Regression tests for issue #67 — parseIngredientLine Unicode fraction handling.
-// Verifies that real Unicode fraction characters (½ ¼ ¾ ⅓ ⅔) are correctly parsed
-// after the PR #65 regex fix. parse-utils.js is a pure module (no AWS deps) so no
-// mocking is needed.
+// Regression tests for parseIngredientLine.
+// Issue #67: Unicode fraction characters (½ ¼ ¾ ⅓ ⅔) in quantity.
+// Issue #166: Hyphenated fractions ("1-1/2") lose the unit when "-" was not in
+//   the quantity character class (observed on thepioneerwoman.com).
+// parse-utils.js is a pure module (no AWS deps) so no mocking is needed.
 
 import { describe, it, expect } from 'vitest';
 import { parseIngredientLine } from '../lambda/lib/parse-utils.js';
@@ -89,6 +90,32 @@ describe('parseIngredientLine — unit normalization', () => {
   });
   it('normalizes "fluid ounces" to "fl oz"', () => {
     expect(parseIngredientLine('8 fluid ounces stock')).toMatchObject({ unit: 'fl oz' });
+  });
+});
+
+describe('parseIngredientLine — hyphenated fraction quantities (issue #166)', () => {
+  it('parses "1-1/2 cups chicken broth"', () => {
+    expect(parseIngredientLine('1-1/2 cups chicken broth')).toMatchObject({
+      quantity: '1-1/2',
+      unit: 'cup',
+      name: 'chicken broth',
+    });
+  });
+
+  it('parses "2-1/2 cups water"', () => {
+    expect(parseIngredientLine('2-1/2 cups water')).toMatchObject({
+      quantity: '2-1/2',
+      unit: 'cup',
+      name: 'water',
+    });
+  });
+
+  it('parses "1-1/4 teaspoons salt"', () => {
+    expect(parseIngredientLine('1-1/4 teaspoons salt')).toMatchObject({
+      quantity: '1-1/4',
+      unit: 'tsp',
+      name: 'salt',
+    });
   });
 });
 

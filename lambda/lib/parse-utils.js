@@ -89,7 +89,7 @@ const UNIT_NORMALIZE = {
 const UNITS_SORTED = [...UNITS].sort((a, b) => b.length - a.length);
 const UNITS_PATTERN = UNITS_SORTED.map(u => u.replace(/\s/g, '\\s')).join('|');
 const ING_REGEX = new RegExp(
-  `^([\\d½¼¾⅓⅔\\s\\/\\.]+)?\\s*(${UNITS_PATTERN})\\.?\\s+(.+)$`, 'i'
+  `^([\\d½¼¾⅓⅔\\s\\/\\.-]+)?\\s*(${UNITS_PATTERN})\\.?\\s+(.+)$`, 'i'
 );
 
 function parseIngredientLine(line) {
@@ -103,7 +103,7 @@ function parseIngredientLine(line) {
     rest     = match[3]?.trim() || '';
   } else {
     // No unit — try to grab leading number as quantity
-    const numMatch = line.match(/^([\d½¼¾⅓⅔/.\s]+)\s+(.+)$/);
+    const numMatch = line.match(/^([\d½¼¾⅓⅔/.\s-]+)\s+(.+)$/);
     if (numMatch) {
       quantity = numMatch[1].trim();
       rest     = numMatch[2].trim();
