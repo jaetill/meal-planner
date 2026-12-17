@@ -133,13 +133,47 @@ export async function refresh() {
   });
 
   if (!res.ok) {
-    clearTokens();
+    // Only a 4xx rejection means the refresh token is dead. Keep it through
+    // throttling and server errors so the next launch can try again.
+    if (res.status === 400 || res.status === 401) clearTokens();
     throw new Error(`Refresh failed (${res.status})`);
   }
 
   // Cognito's refresh response does not include refresh_token — preserve the existing one.
   const tokens = await res.json();
   storeTokens({ ...tokens, refresh_token: refreshToken });
+}
+
+let refreshInFlight = null;
+
+// Returns true if there is a usable session, renewing an expired one with the
+// stored refresh token first. Concurrent callers share a single refresh.
+// Call this (not isAuthenticated) before deciding to send the user to login:
+// the ID token lasts 1 hour, the refresh token 30 days.
+export async function ensureSession() {
+  if (isAuthenticated()) return true;
+  if (!localStorage.getItem(STORAGE.refreshToken)) return false;
+
+  if (!refreshInFlight) {
+    refreshInFlight = refresh().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  try {
+    await refreshInFlight;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ID token for API calls, renewed first if it has expired while the app was open.
+// Throws rather than redirecting so unsaved input on screen isn't lost.
+export async function getFreshIdToken() {
+  if (!(await ensureSession())) {
+    throw new Error('Your session could not be renewed. Reload the app to sign in again.');
+  }
+  return getIdToken();
 }
 
 export function logout() {

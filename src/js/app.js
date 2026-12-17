@@ -1,5 +1,5 @@
 import './feedback.js';
-import { isAuthenticated, startLogin, logout, parseIdToken } from './auth.js';
+import { ensureSession, startLogin, logout, parseIdToken } from './auth.js';
 import { loadRecipes, loadMealPlans, loadActiveGroup, loadStaples, loadAisleOrders } from './data/index.js';
 import { renderRecipes } from './components/renderRecipes.js';
 import { renderMealPlan } from './components/renderMealPlan.js';
@@ -36,7 +36,7 @@ navGroup.onclick    = () => { setActiveNav('group');    renderGroupSettings(); }
 
 async function init() {
   // Auth gate
-  if (!isAuthenticated()) {
+  if (!(await ensureSession())) {
     return startLogin();
   }
 

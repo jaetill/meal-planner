@@ -93,7 +93,7 @@ photos/{recipeId}                    — recipe photo (uploaded during URL impor
 - **Reads**: `fetch('https://meals.jaetill.com/{s3-key}')` — always CloudFront,
   never direct S3 (bucket is private). Use `cache: 'no-cache'` on all fetches.
 - **Writes**: POST to Lambda via API Gateway with Cognito JWT in `Authorization`
-  header (obtained from `Auth.currentSession().getIdToken().getJwtToken()`).
+  header (obtained from `await getFreshIdToken()`).
 - **Active group**: stored in `localStorage('activeGroupId')`. All reads/writes
   are scoped to `groups/{activeGroupId}/`.
 - All S3 writes set `CacheControl: 'no-cache, no-store, must-revalidate'`.
