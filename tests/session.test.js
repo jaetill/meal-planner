@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ensureSession, getIdToken } from '../src/js/auth.js';
+import { ensureSession, getFreshIdToken, getIdToken } from '../src/js/auth.js';
 
 const HOUR = 3_600_000;
 
@@ -65,5 +65,22 @@ describe('ensureSession', () => {
     seed({ expiresIn: -HOUR });
     expect(await ensureSession()).toBe(false);
     expect(localStorage.getItem('mp.refresh.token')).toBe('refresh-1');
+  });
+});
+
+describe('getFreshIdToken', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('returns the renewed token', async () => {
+    respond(200, { id_token: 'new-id', expires_in: 3600 });
+    seed({ expiresIn: -HOUR });
+    expect(await getFreshIdToken()).toBe('new-id');
+  });
+
+  it('throws instead of returning an unusable token', async () => {
+    respond(503);
+    seed({ expiresIn: -HOUR });
+    await expect(getFreshIdToken()).rejects.toThrow('could not be renewed');
   });
 });

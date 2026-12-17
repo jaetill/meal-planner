@@ -168,8 +168,11 @@ export async function ensureSession() {
 }
 
 // ID token for API calls, renewed first if it has expired while the app was open.
+// Throws rather than redirecting so unsaved input on screen isn't lost.
 export async function getFreshIdToken() {
-  await ensureSession();
+  if (!(await ensureSession())) {
+    throw new Error('Your session could not be renewed. Reload the app to sign in again.');
+  }
   return getIdToken();
 }
 
