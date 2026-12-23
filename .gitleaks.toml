@@ -32,6 +32,9 @@ regexes = [
   # The token decodes to {alg:HS256,typ:JWT}.{sub:"123"} — toy payload.
   '''eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJzdWIiOiIxMjMifQ\.[A-Za-z0-9_-]+''',
 
+  # Toy JWT in tests/logger-scrub.test.js: {alg:HS256}.{sub:"user"}.
+  '''eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiJ1c2VyIn0\.[A-Za-z0-9_-]+''',
+
   # Placeholder API keys in API_KEY_SETUP.md and DEPLOYMENT_CHECKLIST.md.
   # The trailing `...` ellipsis indicates truncation — these are example
   # outputs from the SSM key-creation flow, not real keys.

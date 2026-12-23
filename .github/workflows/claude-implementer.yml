@@ -4,7 +4,9 @@ name: claude-implementer
 #   jaetill/agentic-dev-environment/.github/workflows/claude-implementer-reusable.yml
 # Do NOT inline logic here — inlined per-repo copies are exactly the drift that
 # ADR-0018 / ADR-0034 eliminate. To change implementer behaviour, edit the
-# reusable in the platform repo; every repo's caller picks it up automatically.
+# reusable in the platform repo, then bump the pinned SHA here (Dependabot
+# proposes the bump). Pinned so a platform push cannot run with this repo's
+# secrets unreviewed.
 #
 # This caller forwards the repo's issues / issue_comment / workflow_dispatch
 # event to the reusable (which reads the inherited `github` context), and passes
@@ -39,7 +41,7 @@ permissions:
 
 jobs:
   run:
-    uses: jaetill/agentic-dev-environment/.github/workflows/claude-implementer-reusable.yml@main
+    uses: jaetill/agentic-dev-environment/.github/workflows/claude-implementer-reusable.yml@5badc7edec3c93f5773ef4343ba5dc0322a14129 # main 2026-08-19
     with:
       issue_number: ${{ inputs.issue_number }}
       mode: ${{ inputs.mode }}

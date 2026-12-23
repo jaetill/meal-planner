@@ -54,11 +54,6 @@ function openForm() {
         <textarea name="description" rows="5" minlength="10" maxlength="2000" required
           style="padding:.5rem;border:1px solid #cbd5e1;border-radius:4px;font-family:inherit;"></textarea>
       </label>
-      <label style="display:flex;flex-direction:column;gap:.25rem;font-size:.875rem;">
-        Email (optional, for follow-up)
-        <input type="email" name="email" placeholder="optional"
-          style="padding:.5rem;border:1px solid #cbd5e1;border-radius:4px;">
-      </label>
       <input type="text" name="website" tabindex="-1" autocomplete="off"
         aria-hidden="true" style="position:absolute;left:-9999px;">
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:.5rem;">
@@ -72,7 +67,7 @@ function openForm() {
         </button>
       </div>
       <p id="mp-feedback-status" style="margin:0;font-size:.75rem;color:#64748b;min-height:1.25em;"></p>
-      <small style="color:#94a3b8;">We collect only what you type. Email is optional and used only to follow up.</small>
+      <small style="color:#94a3b8;">Feedback is posted publicly, so leave out personal details.</small>
     </form>
   `;
   document.body.appendChild(dialog);
@@ -97,7 +92,6 @@ function openForm() {
       page_url: window.location.href,
       user_agent: navigator.userAgent,
     };
-    if (fd.get('email')) payload.email = fd.get('email');
     if (fd.get('website')) payload.website = fd.get('website');
 
     try {
