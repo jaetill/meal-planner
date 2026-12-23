@@ -1181,7 +1181,7 @@ export function renderGroceryList() {
     countEl.textContent =
       cartRows.length > 0
         ? `${remaining} of ${shopRows.length} remaining`
-        : `${items.length} item${items.length !== 1 ? 's' : ''}`;
+        : `${shopRows.length} item${shopRows.length !== 1 ? 's' : ''}`;
 
     const summaryRight = document.createElement('div');
     summaryRight.className = 'flex items-center gap-3';

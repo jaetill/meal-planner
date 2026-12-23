@@ -199,7 +199,7 @@ describe('parseIngredientLine — additional Unicode fractions (#166)', () => {
     });
   });
 
-  it('parses ⅜ tsp', () => {
+  it('parses ⅜ cup', () => {
     expect(parseIngredientLine('⅜ cup flour')).toMatchObject({
       quantity: '⅜',
       unit: 'cup',
@@ -214,5 +214,17 @@ describe('parseIngredientLine — unit with no ingredient name (#166)', () => {
       unit: 'cup',
       name: '',
     });
+  });
+});
+
+describe('parseIngredientLine — package sizes (#168)', () => {
+  it.each([
+    ['1 14-ounce can diced tomatoes', '1', 'can', 'diced tomatoes'],
+    ['2 14.5-oz cans tomatoes', '2', 'can', 'tomatoes'],
+    ['2 (15-oz.) cans white beans', '2', 'can', 'white beans'],
+    ['2 6-inch tortillas', '2', '', '6-inch tortillas'],
+    ['1 1/2-inch piece ginger', '1 1/2', 'inch', 'piece ginger'],
+  ])('%s', (line, quantity, unit, name) => {
+    expect(parseIngredientLine(line)).toMatchObject({ quantity, unit, name });
   });
 });

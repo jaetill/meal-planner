@@ -109,6 +109,10 @@ const QUALIFIER_RE = /^(?:about|approximately|around|roughly|at\s+least|at\s+mos
 // Fallback numeric quantity extraction
 const NUM_REGEX = new RegExp(`^([${QTY_CHARS}]+)\\s+(.+)$`);
 
+// "1 14-ounce can tomatoes" / "2 6-inch tortillas": the hyphenated number is a
+// size, not part of the quantity.
+const SIZED_RE = new RegExp(`^(\\d+)\\s+(\\d+(?:\\.\\d+)?-(?:${UNITS_PATTERN})\\.?)\\s+(.+)$`, 'i');
+
 function parseIngredientLine(line) {
   // Decode HTML entities first — JSON-LD on some sites contains &frac12;, &nbsp;, etc.
   line = decodeHtml(String(line || '').trim());
@@ -117,7 +121,10 @@ function parseIngredientLine(line) {
   // Normalize "X to Y unit" ranges: strip the upper bound, keep minimum
   line = line.replace(RANGE_RE, '$1 ');
 
-  const match = line.match(ING_REGEX);
+  // Treat a hyphenated size like a "(14-ounce)" annotation. When no container
+  // unit follows it ("2 6-inch tortillas"), the size stays in the name.
+  const sized = line.match(SIZED_RE);
+  const match = (sized ? `${sized[1]} (${sized[2]}) ${sized[3]}` : line).match(ING_REGEX);
   let quantity = '', unit = '', rest = line.trim();
 
   if (match) {
