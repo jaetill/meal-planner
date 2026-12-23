@@ -15,5 +15,5 @@ permissions:
 
 jobs:
   dep-watch:
-    uses: jaetill/agentic-dev-environment/.github/workflows/dep-watch.yml@main
+    uses: jaetill/agentic-dev-environment/.github/workflows/dep-watch.yml@5badc7edec3c93f5773ef4343ba5dc0322a14129 # main 2026-08-19
     secrets: inherit

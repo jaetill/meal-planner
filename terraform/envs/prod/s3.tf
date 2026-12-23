@@ -45,15 +45,27 @@ resource "aws_s3_bucket_policy" "main" {
           }
         }
       },
-      # Deny CloudFront read access to feedback-contacts/ — this prefix stores
-      # submitter email addresses (PII) and must never be served publicly.
-      # Explicit Deny overrides the AllowCloudFrontOAC wildcard above.
+      # CloudFront serves this bucket to anyone, with no sign-in. Deny everything
+      # the browser does not load directly: these are read only by the Lambdas,
+      # and users/{username}/ in particular has guessable paths that reveal
+      # group ids. The browser needs only the site files, photos/, and the data
+      # files under groups/{uuid}/. Explicit Deny overrides the Allow above.
       {
-        Sid       = "DenyCloudFrontFeedbackContacts"
+        Sid       = "DenyCloudFrontPrivateData"
         Effect    = "Deny"
         Principal = { Service = "cloudfront.amazonaws.com" }
         Action    = "s3:GetObject"
-        Resource  = "${aws_s3_bucket.main.arn}/feedback-contacts/*"
+        Resource = [
+          "${aws_s3_bucket.main.arn}/users/*",
+          "${aws_s3_bucket.main.arn}/cook-sessions/*",
+          "${aws_s3_bucket.main.arn}/incoming/*",
+          "${aws_s3_bucket.main.arn}/codes/*",
+          "${aws_s3_bucket.main.arn}/groups/*/info.json",
+          "${aws_s3_bucket.main.arn}/feedback-contacts/*",
+          # Pre-groups files, already migrated into a group.
+          "${aws_s3_bucket.main.arn}/recipes.json",
+          "${aws_s3_bucket.main.arn}/meal-plans.json",
+        ]
         Condition = {
           StringEquals = {
             "AWS:SourceArn" = aws_cloudfront_distribution.main.arn
