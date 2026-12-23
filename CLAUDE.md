@@ -93,7 +93,7 @@ photos/{recipeId}                    — recipe photo (uploaded during URL impor
 - **Reads**: `fetch('https://meals.jaetill.com/{s3-key}')` — always CloudFront,
   never direct S3 (bucket is private). Use `cache: 'no-cache'` on all fetches.
 - **Writes**: POST to Lambda via API Gateway with Cognito JWT in `Authorization`
-  header (obtained from `Auth.currentSession().getIdToken().getJwtToken()`).
+  header (obtained from `await getFreshIdToken()`).
 - **Active group**: stored in `localStorage('activeGroupId')`. All reads/writes
   are scoped to `groups/{activeGroupId}/`.
 - All S3 writes set `CacheControl: 'no-cache, no-store, must-revalidate'`.
@@ -114,7 +114,9 @@ components/
   renderCookMode.js        — fullscreen step-by-step cook UI; polls S3 every 5s
                              to sync with Alexa; wake lock; timer badges
   renderMealPlan.js        — weekly meal plan grid + recipe picker
-  renderGroceryList.js     — ingredient aggregation, Kroger pricing, staples
+  renderGroceryList.js     — ingredient aggregation, Kroger pricing, staples;
+                             checked items linger 0.5s then move to bottom
+                             "In cart" section; done card when all gathered
   renderGroupSettings.js   — group switcher, invite codes, member list
 ui/elements.js             — btn(), field() helpers
 ui/toast.js                — toast notifications

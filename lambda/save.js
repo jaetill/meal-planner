@@ -203,8 +203,8 @@ function parseSchemaRecipe(schema) {
   const ingredients = (schema.recipeIngredient || []).map(parseIngredientLine);
 
   const directions = (schema.recipeInstructions || []).map(step => {
-    const text = typeof step === 'string' ? step : (step.text || step.name || '');
-    return stepFromText(text);
+    const rawText = typeof step === 'string' ? step : (step.text || step.name || '');
+    return stepFromText(decodeHtml(rawText));
   }).filter(s => s.text);
 
   const image = Array.isArray(schema.image)
