@@ -109,3 +109,110 @@ describe('parseIngredientLine — preparation extraction', () => {
     });
   });
 });
+
+describe('parseIngredientLine — HTML entity decoding (#166)', () => {
+  it('decodes &frac12; fraction entity in quantity', () => {
+    expect(parseIngredientLine('1 &frac12; cups chicken broth')).toMatchObject({
+      unit: 'cup',
+      name: 'chicken broth',
+    });
+  });
+
+  it('decodes &nbsp; between quantity and unit', () => {
+    expect(parseIngredientLine('3&nbsp;cups chicken broth')).toMatchObject({
+      quantity: '3',
+      unit: 'cup',
+      name: 'chicken broth',
+    });
+  });
+
+  it('decodes &nbsp; between unit and ingredient name', () => {
+    expect(parseIngredientLine('1 cup&nbsp;heavy cream')).toMatchObject({
+      quantity: '1',
+      unit: 'cup',
+      name: 'heavy cream',
+    });
+  });
+});
+
+describe('parseIngredientLine — range quantities (#166)', () => {
+  it('normalizes "X to Y unit name" range, keeping minimum', () => {
+    expect(parseIngredientLine('2 to 3 cups chicken broth')).toMatchObject({
+      quantity: '2',
+      unit: 'cup',
+      name: 'chicken broth',
+    });
+  });
+
+  it('preserves "X-Y" hyphenated range as quantity string', () => {
+    expect(parseIngredientLine('2-3 cups chicken broth')).toMatchObject({
+      quantity: '2-3',
+      unit: 'cup',
+      name: 'chicken broth',
+    });
+  });
+});
+
+describe('parseIngredientLine — qualifier prefixes (#166)', () => {
+  it('strips "about" prefix before parsing', () => {
+    expect(parseIngredientLine('about 2 cups chicken broth')).toMatchObject({
+      quantity: '2',
+      unit: 'cup',
+      name: 'chicken broth',
+    });
+  });
+
+  it('strips "approximately" prefix before parsing', () => {
+    expect(parseIngredientLine('approximately 1 teaspoon salt')).toMatchObject({
+      quantity: '1',
+      unit: 'tsp',
+      name: 'salt',
+    });
+  });
+});
+
+describe('parseIngredientLine — annotation before unit (#166)', () => {
+  it('skips parenthetical annotation between quantity and unit', () => {
+    expect(parseIngredientLine('1 (10-oz) can diced green chiles')).toMatchObject({
+      quantity: '1',
+      unit: 'can',
+      name: 'diced green chiles',
+    });
+  });
+
+  it('skips annotation for plural cans with preparation', () => {
+    expect(parseIngredientLine('2 (15-oz) cans Great Northern beans, drained')).toMatchObject({
+      quantity: '2',
+      unit: 'can',
+      name: 'Great Northern beans',
+      preparation: 'drained',
+    });
+  });
+});
+
+describe('parseIngredientLine — additional Unicode fractions (#166)', () => {
+  it('parses ⅛ tsp', () => {
+    expect(parseIngredientLine('⅛ tsp cayenne pepper')).toMatchObject({
+      quantity: '⅛',
+      unit: 'tsp',
+      name: 'cayenne pepper',
+    });
+  });
+
+  it('parses ⅜ tsp', () => {
+    expect(parseIngredientLine('⅜ cup flour')).toMatchObject({
+      quantity: '⅜',
+      unit: 'cup',
+    });
+  });
+});
+
+describe('parseIngredientLine — unit with no ingredient name (#166)', () => {
+  it('parses "2 cups" with no trailing ingredient', () => {
+    expect(parseIngredientLine('2 cups')).toMatchObject({
+      quantity: '2',
+      unit: 'cup',
+      name: '',
+    });
+  });
+});
