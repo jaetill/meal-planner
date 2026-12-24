@@ -13,6 +13,7 @@ const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
 const { SecretsManagerClient, GetSecretValueCommand } = require('@aws-sdk/client-secrets-manager');
 const https = require('https');
 
+const { isHouseholdMember } = require('./lib/household');
 const { formatForecast } = require('./lib/plan-utils');
 
 const smClient = new SecretsManagerClient({ region: 'us-east-2' });
@@ -455,7 +456,11 @@ exports.handler = Sentry.wrapHandler(async (event) => {
   try { body = JSON.parse(event.body || '{}'); }
   catch { return respond(400, { error: 'Invalid JSON' }); }
 
-  const { action } = body;
+  const { action, groupId } = body;
+  if (!groupId) return respond(400, { error: 'Missing groupId' });
+  if (!(await isHouseholdMember(s3Get, userId, groupId))) {
+    return respond(403, { error: 'Not a member of this household' });
+  }
 
   if (action === 'generate') return handleGenerate(body);
   if (action === 'refine')   return handleRefine(body);

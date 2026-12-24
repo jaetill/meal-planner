@@ -8,13 +8,13 @@ export function renderGroupSettings() {
 
   const heading = document.createElement('h2');
   heading.className = 'text-xl font-bold text-gray-900 mb-1';
-  heading.textContent = 'Group';
+  heading.textContent = 'Household';
   container.appendChild(heading);
 
   if (!activeGroup) {
     const p = document.createElement('p');
     p.className = 'text-sm text-gray-400';
-    p.textContent = 'No group loaded.';
+    p.textContent = 'No household loaded.';
     container.appendChild(p);
     return;
   }
@@ -23,7 +23,7 @@ export function renderGroupSettings() {
   if (allGroups.length > 1) {
     const switchLabel = document.createElement('span');
     switchLabel.className = 'section-label';
-    switchLabel.textContent = 'Active group';
+    switchLabel.textContent = 'Active household';
     container.appendChild(switchLabel);
 
     const switchCard = document.createElement('div');
@@ -56,7 +56,7 @@ export function renderGroupSettings() {
           await switchGroup(group.groupId);
           renderGroupSettings(); // re-render with new active group
         } catch {
-          toastError('Could not switch group. Try again.');
+          toastError('Could not switch household. Try again.');
           renderGroupSettings();
         }
       };
@@ -123,7 +123,7 @@ export function renderGroupSettings() {
   // Invite section
   const inviteLabel = document.createElement('span');
   inviteLabel.className = 'section-label';
-  inviteLabel.textContent = 'Invite someone';
+  inviteLabel.textContent = 'Invite to your household';
   container.appendChild(inviteLabel);
 
   const inviteCard = document.createElement('div');
@@ -131,7 +131,7 @@ export function renderGroupSettings() {
 
   const inviteDesc = document.createElement('p');
   inviteDesc.className = 'text-sm text-gray-600 mb-3';
-  inviteDesc.textContent = 'Generate a 6-character code that expires in 7 days. Share it with the person you want to invite.';
+  inviteDesc.textContent = 'People in your household share this recipe book and plan the menu with you. To give a friend one recipe, open it and use Share instead. Codes expire in 7 days.';
   inviteCard.appendChild(inviteDesc);
 
   const inviteBtn = btn('Generate invite code', 'secondary');
@@ -159,7 +159,7 @@ export function renderGroupSettings() {
   // Join section
   const joinLabel = document.createElement('span');
   joinLabel.className = 'section-label';
-  joinLabel.textContent = 'Join a group';
+  joinLabel.textContent = 'Join a household';
   container.appendChild(joinLabel);
 
   const joinCard = document.createElement('div');
@@ -172,7 +172,7 @@ export function renderGroupSettings() {
   codeInput.maxLength = 6;
   joinCard.appendChild(codeInput);
 
-  const joinBtn = btn('Join group', 'primary');
+  const joinBtn = btn('Join household', 'primary');
   joinBtn.className += ' w-full';
   joinBtn.onclick = async () => {
     const code = codeInput.value.trim().toUpperCase();
@@ -196,7 +196,7 @@ export function renderGroupSettings() {
     } catch (err) {
       toastError(err.message || 'Could not join. Check the code and try again.');
       joinBtn.disabled = false;
-      joinBtn.textContent = 'Join group';
+      joinBtn.textContent = 'Join household';
     }
   };
 
