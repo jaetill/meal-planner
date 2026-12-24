@@ -36,7 +36,7 @@ regexes = [
   '''eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiJ1c2VyIn0\.[A-Za-z0-9_-]+''',
 
   # A line in an old CLAUDE.md that lists what config.js holds. No key in it.
-  '''API_BASE, Amplify/Cognito''',
+  '''^Amplify/Cognito$''',
 
   # Placeholder API keys in API_KEY_SETUP.md and DEPLOYMENT_CHECKLIST.md.
   # The trailing `...` ellipsis indicates truncation — these are example
