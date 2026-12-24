@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.2.0](https://github.com/jaetill/meal-planner/compare/v1.1.1...v1.2.0) (2026-12-24)
+
+
+### Features
+
+* add calendar app icon and apple-touch-icon ([#172](https://github.com/jaetill/meal-planner/issues/172)) ([6a1fbe9](https://github.com/jaetill/meal-planner/commit/6a1fbe9947ee8e6272423836513901ce28372c50))
+* **deploy:** check the live site after each deploy and go back if it is broken ([#179](https://github.com/jaetill/meal-planner/issues/179)) ([250410c](https://github.com/jaetill/meal-planner/commit/250410cf09ea182646c788fea7860075cd474071))
+* grocery in-cart section, stay signed in, better ingredient import ([#173](https://github.com/jaetill/meal-planner/issues/173)) ([ede9858](https://github.com/jaetill/meal-planner/commit/ede98588e5d04342f13937ed5828d5e5e7cf4a72))
+* **household:** add people from the portal and let the owner remove them ([#176](https://github.com/jaetill/meal-planner/issues/176)) ([b1f4eb1](https://github.com/jaetill/meal-planner/commit/b1f4eb17ec46f82ff7cdcda2114f14aae9f77bdf))
+* **household:** only household members can save or plan; fix first sign-in ([#175](https://github.com/jaetill/meal-planner/issues/175)) ([e118dd2](https://github.com/jaetill/meal-planner/commit/e118dd27508faba1816e4cbf2df5822968ace1b5))
+
+
+### Bug Fixes
+
+* **ci:** drop unused IMPLEMENTER_PAT forwarding from implementer caller (refs [#363](https://github.com/jaetill/meal-planner/issues/363)) ([#151](https://github.com/jaetill/meal-planner/issues/151)) ([261de4d](https://github.com/jaetill/meal-planner/commit/261de4dd3db0b256bde93252fb7f3ed0a00e6196))
+* **deps:** update packages flagged by npm audit ([#171](https://github.com/jaetill/meal-planner/issues/171)) ([b45f256](https://github.com/jaetill/meal-planner/commit/b45f256319e51e94901399a353da92d8071082c5))
+* **household:** load staples and aisle orders when switching, and never edit on a failed load ([#177](https://github.com/jaetill/meal-planner/issues/177)) ([bf645d7](https://github.com/jaetill/meal-planner/commit/bf645d7c27b6630499ea5adf071512fe51bbade2))
+* **iac:** complete iac-drift plan policy and drop ReadOnlyAccess ([#165](https://github.com/jaetill/meal-planner/issues/165)) ([054a8ee](https://github.com/jaetill/meal-planner/commit/054a8ee7aeeea824bd984fbfcb6b99be56da616a))
+* **security:** stop serving private data publicly; tighten CI and IAM ([#174](https://github.com/jaetill/meal-planner/issues/174)) ([ccb005f](https://github.com/jaetill/meal-planner/commit/ccb005fd81f3868ad81ed18cc6039461b2d6e59e))
+
 ## [1.1.1](https://github.com/jaetill/meal-planner/compare/v1.1.0...v1.1.1) (2026-06-21)
 
 
