@@ -41,10 +41,10 @@ try {
   Module._load = load;
 }
 
-const call = (handler, path, userId, body) => handler({
+const call = (handler, path, userId, body, cognitoGroups = 'meal-planner-users') => handler({
   httpMethod: 'POST',
   path,
-  requestContext: { authorizer: { claims: { 'cognito:username': userId, 'cognito:groups': 'meal-planner-users' } } },
+  requestContext: { authorizer: { claims: { 'cognito:username': userId, 'cognito:groups': cognitoGroups } } },
   body: JSON.stringify(body),
 });
 const saveAs = (userId, over) => call(save, '/save', userId, { key: 'recipes.json', data: [], groupId: GROUP, ...over });
@@ -132,5 +132,56 @@ describe('from first sign-in to a shared kitchen', () => {
     expect(copy.name).toBe(recipe.name);
     expect(copy.id).not.toBe(recipe.id);
     expect((await saveAs('friend', { groupId: mine })).statusCode).toBe(403);
+  });
+});
+
+describe('adding and removing people', () => {
+  const ADMIN = '[admins meal-planner-users]';
+  const NEW_ID = 'aaaaaaaa-2222-4333-8444-555555555555';
+  const post = (user, body, as) => call(groups, '/groups', user, body, as);
+  let groupId;
+
+  beforeEach(async () => {
+    objects = {};
+    groupId = JSON.parse((await post('jason', { action: 'create', name: 'Kitchen' })).body).group.groupId;
+  });
+  const add = (over = {}, user = 'jason', as = ADMIN) =>
+    post(user, { action: 'addMember', groupId, userId: NEW_ID, email: 'new@example.com', ...over }, as);
+  const remove = (userId, user = 'jason') => post(user, { action: 'removeMember', groupId, userId });
+
+  it('puts an invited person straight into the household, once', async () => {
+    expect((await add()).statusCode).toBe(200);
+    expect((await add()).statusCode).toBe(200);
+    expect(objects[`users/${NEW_ID}/groups.json`]).toHaveLength(1);
+    expect(objects[`groups/${groupId}/info.json`].members).toMatchObject([
+      { userId: 'jason', role: 'owner' }, { userId: NEW_ID, email: 'new@example.com', role: 'member' },
+    ]);
+    expect((await saveAs(NEW_ID, { groupId })).statusCode).toBe(200);
+  });
+
+  it('lets only an admin who belongs to the household add people', async () => {
+    expect((await add({}, 'jason', 'meal-planner-users')).statusCode).toBe(403);
+    expect((await add({}, 'other-admin')).statusCode).toBe(403);
+    expect((await add({ userId: '../jason' })).statusCode).toBe(400);
+    expect(objects[`groups/${groupId}/info.json`].members).toHaveLength(1);
+  });
+
+  it('cuts off someone the owner removes, including their old invite codes', async () => {
+    const { code } = JSON.parse((await post('jason', { action: 'invite', groupId })).body);
+    await post(NEW_ID, { action: 'join', code });
+    expect((await saveAs(NEW_ID, { groupId })).statusCode).toBe(200);
+
+    expect((await remove(NEW_ID)).statusCode).toBe(200);
+    expect((await saveAs(NEW_ID, { groupId })).statusCode).toBe(403);
+    expect(objects[`users/${NEW_ID}/groups.json`]).toEqual([]);
+    expect((await post(NEW_ID, { action: 'join', code })).statusCode).toBe(410);
+  });
+
+  it('lets only the owner remove people, and never the owner', async () => {
+    await add();
+    expect((await remove('jason', NEW_ID)).statusCode).toBe(403);
+    expect((await remove(NEW_ID, 'stranger')).statusCode).toBe(403);
+    expect((await remove('jason')).statusCode).toBe(400);
+    expect(objects[`groups/${groupId}/info.json`].members).toHaveLength(2);
   });
 });

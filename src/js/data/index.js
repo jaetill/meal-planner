@@ -227,6 +227,20 @@ export async function fetchGroupMembers(groupId) {
   return res.json(); // { members, name }
 }
 
+export async function removeGroupMember(groupId, userId) {
+  const token = await getFreshIdToken();
+  const res = await fetch(GROUPS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: token },
+    body: JSON.stringify({ action: 'removeMember', groupId, userId }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `Remove failed: ${res.status}`);
+  }
+  return res.json(); // { members }
+}
+
 export async function shareRecipeByEmail(recipe, recipientEmail) {
   const token = await getFreshIdToken();
   const res = await fetch(SHARE_URL, {
