@@ -179,8 +179,8 @@ The platform's subagents, slash commands, and platform hooks are delivered via t
 
 ### CI workflows (under `.github/workflows/`)
 
-- `claude-pr-review.yml` � code-review + security-review + functional-test + e2e-test + test-writer + doc-keeper agents on every PR
-- `claude-dep-watcher.yml`, `claude-release-captain.yml`, `claude-triage-bot.yml`, `claude-incident-responder.yml`
+- `claude-pr-review.yml` - one reviewer, unit tests and browser tests on every PR (workspace ADR-0055)
+- `claude-release-captain.yml`, `claude-incident-responder.yml`
 - `security-scan.yml` � gitleaks + npm-audit
 - `release.yml` � release-please
 - `docs.yml` � mkdocs deployment
