@@ -1,6 +1,6 @@
 import './feedback.js';
 import { ensureSession, startLogin, logout, parseIdToken } from './auth.js';
-import { loadRecipes, loadMealPlans, loadActiveGroup, loadStaples, loadAisleOrders } from './data/index.js';
+import { loadActiveGroup, loadHousehold } from './data/index.js';
 import { renderRecipes } from './components/renderRecipes.js';
 import { renderMealPlan } from './components/renderMealPlan.js';
 import { renderGroceryList } from './components/renderGroceryList.js';
@@ -50,17 +50,18 @@ async function init() {
 
   try {
     await loadActiveGroup();
+    await loadHousehold();
   } catch (err) {
     console.error('Could not load household:', err);
-    // Without a household nothing can be loaded or saved, so say so instead of
-    // showing an empty recipe book.
+    // Say so instead of showing an empty recipe book: adding to it would
+    // overwrite the real one.
+    for (const nav of [navRecipes, navMealPlan, navGrocery, navGroup]) nav.disabled = true;
     const message = document.createElement('p');
     message.className = 'text-sm text-gray-600 p-4 text-center';
     message.textContent = 'Could not load your household. Check your connection and reload.';
     document.getElementById('app-content').replaceChildren(message);
     return;
   }
-  await Promise.allSettled([loadRecipes(), loadMealPlans(), loadStaples(), loadAisleOrders()]);
 
   setActiveNav('recipes');
   renderRecipes();
