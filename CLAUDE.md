@@ -134,7 +134,7 @@ ui/toast.js                — toast notifications
 - App polls /cook every 5s while cook mode is open to sync Alexa-driven advances
 
 ## Deployment
-- `deploy.yml` runs on push to `master`
+- `deploy.yml` runs on push to `master`. It calls `ship.yml`, which publishes and then checks the live site. If that fails, `deploy.yml` publishes the last good commit again and opens an issue (workspace ADR-0056)
 - S3 sync: HTML with `no-cache`, assets with `max-age=31536000, immutable`
 - **Never use `--delete`** on S3 sync — bucket holds both app files and user data
 - CloudFront invalidation: `/index.html` and `/login.html` only

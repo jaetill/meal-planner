@@ -35,6 +35,9 @@ regexes = [
   # Toy JWT in tests/logger-scrub.test.js: {alg:HS256}.{sub:"user"}.
   '''eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiJ1c2VyIn0\.[A-Za-z0-9_-]+''',
 
+  # A line in an old CLAUDE.md that lists what config.js holds. No key in it.
+  '''^Amplify/Cognito$''',
+
   # Placeholder API keys in API_KEY_SETUP.md and DEPLOYMENT_CHECKLIST.md.
   # The trailing `...` ellipsis indicates truncation — these are example
   # outputs from the SSM key-creation flow, not real keys.

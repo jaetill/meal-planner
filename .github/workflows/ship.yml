@@ -1,0 +1,181 @@
+name: ship
+# Builds and publishes one commit, then checks the live site. Called by deploy.yml,
+# once for the new commit and again for the last good one if that fails.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to publish
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  ship:
+    environment: production # only the default branch may use it (ADR-0056)
+    runs-on: ubuntu-latest
+    env:
+      # Sentry release env. SENTRY_AUTH_TOKEN gates the source-map / release
+      # creation step below: if the secret is absent the step is a no-op so the
+      # deploy still works during initial onboarding.
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10  # v6.0.3
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0   # full history for set-commits=auto
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e  # v6.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - name: Install lambda dependencies
+        # Each Lambda zip bundles handler + lib/ + node_modules so @sentry/aws-serverless
+        # is available at runtime. No node_modules in the zip = no Sentry wrap.
+        run: npm ci --legacy-peer-deps --prefix lambda
+      - name: Check that every Lambda starts
+        uses: jaetill/agentic-dev-environment/actions/check-lambdas@main
+        with:
+          files: lambda/save.js lambda/alexa.js lambda/groups.js lambda/nutrition.js lambda/kroger.js lambda/share.js lambda/feedback.js lambda/plan.js
+      - run: npm run build
+        env:
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+          VITE_DEPLOY_ENV: production
+          VITE_RELEASE_VERSION: ${{ inputs.ref }}
+      - uses: aws-actions/configure-aws-credentials@e7f100cf4c008499ea8adda475de1042d6975c7b  # v6.2.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-2
+      - name: Ensure Lambda runtimes are nodejs24.x
+        run: |
+          for fn in MealPlannerSave meal-planner-alexa meal-planner-groups meal-planner-nutrition meal-planner-kroger meal-planner-share meal-planner-plan meal-planner-feedback; do
+            current=$(aws lambda get-function-configuration --function-name "$fn" --region us-east-2 --query 'Runtime' --output text)
+            if [ "$current" != "nodejs24.x" ]; then
+              echo "Updating $fn from $current to nodejs24.x"
+              aws lambda update-function-configuration \
+                --function-name "$fn" \
+                --runtime nodejs24.x \
+                --region us-east-2 >/dev/null
+              aws lambda wait function-updated --function-name "$fn" --region us-east-2
+            else
+              echo "$fn already on nodejs24.x"
+            fi
+          done
+      - name: Sync HTML to S3 (no-cache)
+        run: |
+          aws s3 sync dist/ s3://jaetill-meal-planner/ \
+            --exclude "*" \
+            --include "*.html" \
+            --cache-control "no-cache, no-store, must-revalidate" \
+            --content-type "text/html"
+      - name: Sync assets to S3 (immutable)
+        run: |
+          aws s3 sync dist/assets/ s3://jaetill-meal-planner/assets/ \
+            --cache-control "max-age=31536000, immutable"
+      - name: Invalidate CloudFront HTML
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id E301SUJKLJO7A7 \
+            --paths "/index.html" "/login.html"
+
+      # Lambda deploys: each zip includes handler + lib/ + node_modules so the
+      # `require('./lib/sentry')` in each handler can resolve @sentry/aws-serverless.
+      # Using `pushd lambda` + `zip -r` keeps relative paths intact inside the zip.
+      - name: Deploy save Lambda
+        run: |
+          pushd lambda
+          zip -r ../save.zip save.js lib node_modules
+          popd
+          aws lambda update-function-code \
+            --function-name MealPlannerSave \
+            --zip-file fileb://save.zip \
+            --region us-east-2
+      - name: Deploy alexa Lambda
+        run: |
+          pushd lambda
+          zip -r ../alexa.zip alexa.js lib node_modules
+          popd
+          aws lambda update-function-code \
+            --function-name meal-planner-alexa \
+            --zip-file fileb://alexa.zip \
+            --region us-east-2
+      - name: Deploy groups Lambda
+        run: |
+          pushd lambda
+          zip -r ../groups.zip groups.js lib node_modules
+          popd
+          aws lambda update-function-code \
+            --function-name meal-planner-groups \
+            --zip-file fileb://groups.zip \
+            --region us-east-2
+      - name: Deploy nutrition Lambda
+        run: |
+          pushd lambda
+          zip -r ../nutrition.zip nutrition.js lib node_modules
+          popd
+          aws lambda update-function-code \
+            --function-name meal-planner-nutrition \
+            --zip-file fileb://nutrition.zip \
+            --region us-east-2
+      - name: Deploy kroger Lambda
+        run: |
+          pushd lambda
+          zip -r ../kroger.zip kroger.js lib node_modules
+          popd
+          aws lambda update-function-code \
+            --function-name meal-planner-kroger \
+            --zip-file fileb://kroger.zip \
+            --region us-east-2
+      - name: Deploy share Lambda
+        run: |
+          pushd lambda
+          zip -r ../share.zip share.js lib node_modules
+          popd
+          aws lambda update-function-code \
+            --function-name meal-planner-share \
+            --zip-file fileb://share.zip \
+            --region us-east-2
+      - name: Deploy feedback Lambda
+        run: |
+          pushd lambda
+          zip -r ../feedback.zip feedback.js lib node_modules
+          popd
+          aws lambda update-function-code \
+            --function-name meal-planner-feedback \
+            --zip-file fileb://feedback.zip \
+            --region us-east-2
+      - name: Deploy plan Lambda
+        run: |
+          pushd lambda
+          zip -r ../plan.zip plan.js lib node_modules
+          popd
+          aws lambda update-function-code \
+            --function-name meal-planner-plan \
+            --zip-file fileb://plan.zip \
+            --region us-east-2
+
+      - name: Check the live site
+        uses: jaetill/agentic-dev-environment/actions/verify-site@main
+        with:
+          url: https://meals.jaetill.com/
+          expect-url: https://just.jaetill.com/
+
+      # Sentry release: tag this commit as a release and associate commits since
+      # the previous release. Frontend events match by VITE_RELEASE_VERSION =
+      # github.sha set at build time above. Lambda events match by their
+      # RELEASE_VERSION env var (set out-of-band via aws lambda update-function-configuration).
+      - name: Create Sentry release
+        if: env.SENTRY_AUTH_TOKEN != ''
+        continue-on-error: true # a Sentry outage is no reason to roll back
+        uses: getsentry/action-release@ff07929a6537bac57790c3451cf4d364aca38528  # v3.7.0
+        with:
+          version: ${{ inputs.ref }}
+          environment: production
+          set_commits: auto
+          finalize: true
