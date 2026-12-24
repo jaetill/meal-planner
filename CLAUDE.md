@@ -143,6 +143,7 @@ ui/toast.js                — toast notifications
 - **IaC**: AWS infrastructure managed as code in `terraform/envs/prod/` (OpenTofu ≥ 1.6). Applied manually on Jason's workstation after PR review — never from CI. See `terraform/README.md` for the slice-by-slice import workflow.
 
 ## Groups & multi-tenancy
+- A group is a **household** (that is what the UI calls it). Members share one recipe book and plan one menu; friends only get copies of recipes through sharing. `lib/household.js` enforces membership in `/save` and `/plan`.
 - Every user has one or more groups. All recipe/plan/staple data is group-scoped.
 - First login auto-creates a "My Kitchen" group and migrates any pre-groups flat
   data (`recipes.json`, `meal-plans.json` at bucket root).

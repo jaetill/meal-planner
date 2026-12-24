@@ -25,9 +25,9 @@ async function getSecrets() {
 
 const BUCKET       = 'jaetill-meal-planner';
 const ALLOWED_KEYS = ['recipes.json', 'meal-plans.json', 'staples.json', 'aisle-orders.json'];
-const UUID_RE      = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const s3           = new S3Client({ region: 'us-east-2' });
 
+const { isHouseholdMember } = require('./lib/household');
 const { decodeHtml, parseDurationFromText, parseIngredientLine } = require('./lib/parse-utils');
 
 const CORS = {
@@ -309,9 +309,11 @@ async function handleSave(event) {
   if (!key || !ALLOWED_KEYS.includes(key))
     return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: `Invalid key` }) };
 
-  const s3Key = groupId && UUID_RE.test(groupId) ? `groups/${groupId}/${key}` : key;
-
   try {
+    if (!(await isHouseholdMember(s3Get, userId, groupId)))
+      return { statusCode: 403, headers: CORS, body: JSON.stringify({ error: 'Not a member of this household' }) };
+
+    const s3Key = `groups/${groupId}/${key}`;
     await s3.send(new PutObjectCommand({
       Bucket: BUCKET, Key: s3Key,
       Body: JSON.stringify(data),

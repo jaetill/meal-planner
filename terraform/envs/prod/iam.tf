@@ -113,6 +113,14 @@ resource "aws_iam_role_policy" "save_s3" {
         Effect   = "Allow"
         Action   = ["s3:GetObject", "s3:PutObject"]
         Resource = "arn:aws:s3:::jaetill-meal-planner/*"
+      },
+      {
+        # Without this, S3 answers AccessDenied instead of NoSuchKey for a file
+        # that does not exist yet, which broke every new user's first sign-in
+        # and the first recipe shared with anyone.
+        Effect   = "Allow"
+        Action   = "s3:ListBucket"
+        Resource = "arn:aws:s3:::jaetill-meal-planner"
       }
     ]
   })

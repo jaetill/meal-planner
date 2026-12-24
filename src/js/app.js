@@ -51,7 +51,14 @@ async function init() {
   try {
     await loadActiveGroup();
   } catch (err) {
-    console.error('Could not load group:', err);
+    console.error('Could not load household:', err);
+    // Without a household nothing can be loaded or saved, so say so instead of
+    // showing an empty recipe book.
+    const message = document.createElement('p');
+    message.className = 'text-sm text-gray-600 p-4 text-center';
+    message.textContent = 'Could not load your household. Check your connection and reload.';
+    document.getElementById('app-content').replaceChildren(message);
+    return;
   }
   await Promise.allSettled([loadRecipes(), loadMealPlans(), loadStaples(), loadAisleOrders()]);
 
