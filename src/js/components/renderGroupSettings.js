@@ -216,8 +216,12 @@ export function renderGroupSettings() {
 
       const switchBtn = btn(`Switch to "${group.name}"`, 'primary');
       switchBtn.onclick = async () => {
-        await switchGroup(group.groupId);
-        renderGroupSettings();
+        try {
+          await switchGroup(group.groupId);
+          renderGroupSettings();
+        } catch {
+          toastError('Could not switch household. Try again.');
+        }
       };
       joinCard.appendChild(switchBtn);
     } catch (err) {

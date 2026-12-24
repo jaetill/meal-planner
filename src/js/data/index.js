@@ -57,9 +57,22 @@ export async function loadActiveGroup() {
 export async function switchGroup(groupId) {
   const target = allGroups.find((g) => g.groupId === groupId);
   if (!target) throw new Error('Group not found');
+  const before = { activeGroup, recipes, mealPlans, staples, aisleOrders };
   activeGroup = target;
+  try {
+    await loadHousehold();
+  } catch (err) {
+    ({ activeGroup, recipes, mealPlans, staples, aisleOrders } = before);
+    throw err;
+  }
   localStorage.setItem('activeGroupId', groupId);
-  await Promise.allSettled([loadRecipes(), loadMealPlans()]);
+}
+
+// Loads everything a household owns, or throws. Every save replaces a whole
+// file, so going on with another household's data, or with none because a load
+// failed, would overwrite the real one.
+export async function loadHousehold() {
+  await Promise.all([loadRecipes(), loadMealPlans(), loadStaples(), loadAisleOrders()]);
 }
 
 async function migrateToGroup(token) {
@@ -81,19 +94,17 @@ async function migrateToGroup(token) {
 
 // ── Read (public S3) ──────────────────────────────────────
 
+// null means the file doesn't exist. CloudFront answers those with the app's
+// home page and a 200, so HTML counts as missing.
 async function fetchJSONRaw(key) {
   const res = await fetch(`${BUCKET}/${key}`, { cache: 'no-cache' });
-  if (res.status === 404) return null;
+  if (res.status === 404 || res.headers.get('content-type')?.includes('text/html')) return null;
   if (!res.ok) throw new Error(`S3 fetch failed: ${res.status}`);
   return res.json();
 }
 
-async function fetchJSON(key) {
-  const path = activeGroup ? `groups/${activeGroup.groupId}/${key}` : key;
-  const res = await fetch(`${BUCKET}/${path}`, { cache: 'no-cache' });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`S3 fetch failed: ${res.status}`);
-  return res.json();
+function fetchJSON(key) {
+  return fetchJSONRaw(activeGroup ? `groups/${activeGroup.groupId}/${key}` : key);
 }
 
 // ── Write (via Lambda) ────────────────────────────────────
