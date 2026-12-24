@@ -3,6 +3,8 @@
 //   POST /groups { action: 'create' }   â€” create a new group
 //   POST /groups { action: 'invite' }   â€” generate an invite code
 //   POST /groups { action: 'join' }     â€” join via invite code
+//   POST /groups { action: 'addMember' } â€” add someone directly (portal admins only)
+//   POST /groups { action: 'removeMember' } â€” owner removes someone
 //   POST /groups { action: 'share' }    â€” send a recipe to another user's incoming/
 //   POST /groups { action: 'acceptShare' } â€” copy incoming share into a group
 //   POST /groups { action: 'dismissShare' } â€” remove incoming share
@@ -14,9 +16,12 @@
 // Auth: Cognito authorizer â€” userId from event.requestContext.authorizer.claims['cognito:username']
 
 const { Sentry } = require('./lib/sentry');
+const { isHouseholdMember } = require('./lib/household');
 
 const { S3Client, GetObjectCommand, PutObjectCommand } = require('@aws-sdk/client-s3');
 
+// Cognito usernames end up in S3 keys, so nothing that could change the path.
+const USER_ID_RE      = /^[\w-]{1,128}$/;
 const BUCKET          = 'jaetill-meal-planner';
 const s3              = new S3Client({ region: 'us-east-2' });
 const ALLOWED_ORIGINS = new Set(['https://meals.jaetill.com', 'http://localhost:5173']);
@@ -87,7 +92,7 @@ async function handleList(userId) {
 }
 
 // POST /groups { action: 'create', name }
-async function handleCreate(userId, body) {
+async function handleCreate(userId, body, email) {
   const { name } = body;
   if (!name?.trim()) return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'name required' }) };
 
@@ -99,7 +104,7 @@ async function handleCreate(userId, body) {
     name: name.trim(),
     ownerId: userId,
     createdAt: now,
-    members: [{ userId, role: 'owner', joinedAt: now }],
+    members: [{ userId, ...(email && { email }), role: 'owner', joinedAt: now }],
     inviteCodes: [],
   };
 
@@ -139,7 +144,7 @@ async function handleInvite(userId, body) {
 }
 
 // POST /groups { action: 'join', code }
-async function handleJoin(userId, body) {
+async function handleJoin(userId, body, email) {
   const { code } = body;
   if (!code) return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'code required' }) };
 
@@ -155,17 +160,67 @@ async function handleJoin(userId, body) {
   const info = await getGroupInfo(groupId);
   if (!info) return { statusCode: 404, headers: CORS, body: JSON.stringify({ error: 'Group not found' }) };
 
-  if (info.members.some(m => m.userId === userId))
-    return { statusCode: 200, headers: CORS, body: JSON.stringify({ group: { groupId, name: info.name, role: 'member' } }) };
+  // Removing someone cancels the household's codes, which leaves codes/ behind.
+  if (!(info.inviteCodes || []).some(c => c.code === code))
+    return { statusCode: 410, headers: CORS, body: JSON.stringify({ error: 'Invite code is no longer valid' }) };
 
-  info.members.push({ userId, role: 'member', joinedAt: Date.now() });
-  await saveGroupInfo(groupId, info);
-
-  const userGroups = await getUserGroups(userId);
-  userGroups.push({ groupId, name: info.name, role: 'member' });
-  await saveUserGroups(userId, userGroups);
+  await addToHousehold(info, userId, email);
 
   return { statusCode: 200, headers: CORS, body: JSON.stringify({ group: { groupId, name: info.name, role: 'member' } }) };
+}
+
+// Adds a person to the household and the household to their list. Safe to repeat.
+async function addToHousehold(info, userId, email) {
+  if (!info.members.some(m => m.userId === userId)) {
+    info.members.push({ userId, ...(email && { email }), role: 'member', joinedAt: Date.now() });
+    await saveGroupInfo(info.groupId, info);
+  }
+  const userGroups = await getUserGroups(userId);
+  if (!userGroups.some(g => g.groupId === info.groupId)) {
+    userGroups.push({ groupId: info.groupId, name: info.name, role: 'member' });
+    await saveUserGroups(userId, userGroups);
+  }
+}
+
+// POST /groups { action: 'addMember', groupId, userId, email }
+// Called by the portal's invite form, which knows the new account's userId.
+async function handleAddMember(callerId, body, isAdmin) {
+  const { groupId, userId, email } = body;
+  if (!isAdmin) return { statusCode: 403, headers: CORS, body: JSON.stringify({ error: 'Admins only' }) };
+  if (!USER_ID_RE.test(userId || '')) return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'userId required' }) };
+  if (!(await isHouseholdMember(s3Get, callerId, groupId)))
+    return { statusCode: 403, headers: CORS, body: JSON.stringify({ error: 'Not a member of this household' }) };
+
+  const info = await getGroupInfo(groupId);
+  await addToHousehold(info, userId, typeof email === 'string' ? email : undefined);
+  return { statusCode: 200, headers: CORS, body: JSON.stringify({ group: { groupId, name: info.name } }) };
+}
+
+// POST /groups { action: 'removeMember', groupId, userId }
+async function handleRemoveMember(callerId, body) {
+  const { groupId, userId } = body;
+  if (!USER_ID_RE.test(userId || '')) return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'userId required' }) };
+  if (!(await isHouseholdMember(s3Get, callerId, groupId)))
+    return { statusCode: 403, headers: CORS, body: JSON.stringify({ error: 'Not a member of this household' }) };
+
+  const info = await getGroupInfo(groupId);
+  if (info.ownerId !== callerId)
+    return { statusCode: 403, headers: CORS, body: JSON.stringify({ error: 'Only the owner can remove people' }) };
+  if (userId === info.ownerId)
+    return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'The owner cannot be removed' }) };
+
+  // Membership is what grants access, so it goes first. Unused codes go too, or
+  // the person could rejoin with one they already have.
+  info.members = info.members.filter(m => m.userId !== userId);
+  info.inviteCodes = [];
+  await saveGroupInfo(groupId, info);
+
+  // Runs even if they were already gone, so a retry finishes a half-done removal.
+  const userGroups = await getUserGroups(userId);
+  if (userGroups.some(g => g.groupId === groupId))
+    await saveUserGroups(userId, userGroups.filter(g => g.groupId !== groupId));
+
+  return { statusCode: 200, headers: CORS, body: JSON.stringify({ members: info.members }) };
 }
 
 // GET /groups?action=members&groupId=...
@@ -279,6 +334,8 @@ exports.handler = Sentry.wrapHandler(async (event) => {
   const userId = event.requestContext?.authorizer?.claims?.['cognito:username'];
   if (!userId) return { statusCode: 401, headers: CORS, body: JSON.stringify({ error: 'Unauthorized' }) };
 
+  const email = event.requestContext.authorizer.claims.email;
+
   if (!requireGroup(event, 'meal-planner-users')) {
     return { statusCode: 403, headers: CORS, body: JSON.stringify({ error: 'Forbidden: not a meal-planner-users group member' }) };
   }
@@ -298,9 +355,11 @@ exports.handler = Sentry.wrapHandler(async (event) => {
       catch { return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
 
       const { action } = body;
-      if (action === 'create')             result = await handleCreate(userId, body);
+      if (action === 'create')             result = await handleCreate(userId, body, email);
       else if (action === 'invite')        result = await handleInvite(userId, body);
-      else if (action === 'join')          result = await handleJoin(userId, body);
+      else if (action === 'join')          result = await handleJoin(userId, body, email);
+      else if (action === 'addMember')     result = await handleAddMember(userId, body, requireGroup(event, 'admins'));
+      else if (action === 'removeMember')  result = await handleRemoveMember(userId, body);
       else if (action === 'share')         result = await handleShare(userId, body);
       else if (action === 'acceptShare')   result = await handleAcceptShare(userId, body);
       else if (action === 'dismissShare')  result = await handleDismissShare(userId, body);

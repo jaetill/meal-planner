@@ -57,6 +57,7 @@ Each file is bundled with `lambda/lib/` and `lambda/node_modules/` into a zip by
 **Shared library (`lambda/lib/`):**
 - `lib/sentry.js` — Sentry init with PII scrubbing (`beforeSend`/`beforeBreadcrumb`); all handlers call `Sentry.wrapHandler()`
 - `lib/logger.js` — structured JSON logger (CloudWatch-native); field-level PII redaction + email/JWT regex scrubbing
+- `lib/household.js` — `isHouseholdMember()`; gates `/save`, `/plan` and household changes in `/groups`
 
 | File | Function name | Secrets / env vars |
 |---|---|---|
@@ -145,6 +146,7 @@ ui/toast.js                — toast notifications
 ## Groups & multi-tenancy
 - A group is a **household** (that is what the UI calls it). Members share one recipe book and plan one menu; friends only get copies of recipes through sharing. `lib/household.js` enforces membership in `/save` and `/plan`.
 - Every user has one or more groups. All recipe/plan/staple data is group-scoped.
+- People join by invite code, or directly when Jason ticks the household on the portal's invite form (`addMember`: caller must be in `admins` and in the household). Only the owner can remove people (`removeMember`), which also cancels unused codes.
 - First login auto-creates a "My Kitchen" group and migrates any pre-groups flat
   data (`recipes.json`, `meal-plans.json` at bucket root).
 - Cross-account recipe sharing: sender writes to `incoming/{targetUsername}/`;

@@ -1,4 +1,4 @@
-import { activeGroup, allGroups, currentUsername, createGroupInvite, joinGroup, fetchGroupMembers, switchGroup } from '../data/index.js';
+import { activeGroup, allGroups, currentUsername, createGroupInvite, joinGroup, fetchGroupMembers, removeGroupMember, switchGroup } from '../data/index.js';
 import { btn } from '../ui/elements.js';
 import { toastError } from '../ui/toast.js';
 
@@ -101,23 +101,50 @@ export function renderGroupSettings() {
   membersList.textContent = 'Loading members…';
   container.appendChild(membersList);
 
-  fetchGroupMembers(activeGroup.groupId)
-    .then(({ members }) => {
-      membersList.innerHTML = '';
-      members.forEach(m => {
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between py-1';
-        const name = document.createElement('span');
-        name.className = 'text-sm text-gray-700';
-        name.textContent = m.userId;
-        const role = document.createElement('span');
-        role.className = 'text-xs text-gray-400 capitalize';
-        role.textContent = m.role;
-        row.appendChild(name);
-        row.appendChild(role);
-        membersList.appendChild(row);
-      });
-    })
+  const groupId = activeGroup.groupId;
+  const showMembers = (members) => {
+    const isOwner = members.some(m => m.role === 'owner' && m.userId === currentUsername);
+    membersList.innerHTML = '';
+    members.forEach(m => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between py-1';
+      const name = document.createElement('span');
+      name.className = 'text-sm text-gray-700 min-w-0 truncate';
+      name.textContent = m.email || m.userId;
+      const role = document.createElement('span');
+      role.className = 'text-xs text-gray-400 capitalize';
+      role.textContent = m.role;
+      row.appendChild(name);
+      const right = document.createElement('div');
+      right.className = 'flex items-center gap-3 shrink-0 ml-3';
+      right.appendChild(role);
+      if (isOwner && m.role !== 'owner') {
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'text-xs text-red-600 border border-red-200 rounded px-3 py-2';
+        remove.textContent = 'Remove';
+        remove.setAttribute('aria-label', `Remove ${name.textContent}`);
+        remove.onclick = async () => {
+          if (!confirm(`Remove ${name.textContent} from this household? They can no longer change its recipes or menu. Unused invite codes stop working too.`)) return;
+          remove.disabled = true;
+          remove.textContent = 'Removing…';
+          try {
+            showMembers((await removeGroupMember(groupId, m.userId)).members);
+          } catch (err) {
+            toastError(err.message || 'Could not remove them. Try again.');
+            remove.disabled = false;
+            remove.textContent = 'Remove';
+          }
+        };
+        right.appendChild(remove);
+      }
+      row.appendChild(right);
+      membersList.appendChild(row);
+    });
+  };
+
+  fetchGroupMembers(groupId)
+    .then(({ members }) => showMembers(members))
     .catch(() => { membersList.textContent = 'Could not load members.'; });
 
   // Invite section
